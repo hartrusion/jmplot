@@ -348,6 +348,24 @@ public final class VisualizeData {
     }
 
     /**
+     * Shortcut for command "grid on". Has to be used as grid("on"), which is
+     * also possible in matlab. The grid is drawn on the ticks of the x axis
+     * and the first y axis of the current axes.
+     *
+     * @param state "on" or "off"
+     */
+    public static void grid(String state) {
+        if (currentAxes == null) {
+            return;
+        }
+        if (state.equals("on")) {
+            currentAxes.setGrid(true);
+        } else if (state.equals("off")) {
+            currentAxes.setGrid(false);
+        }
+    }
+
+    /**
      *
      * @param sizeX
      * @param sizeY

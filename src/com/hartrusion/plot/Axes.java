@@ -23,6 +23,7 @@
  */
 package com.hartrusion.plot;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -66,6 +67,18 @@ public class Axes {
      */
     public static final Color THEME_DARK_BOX_LINE_COLOR
             = new Color(128, 128, 128);
+
+    /**
+     * Color of the grid lines in the light theme, which is also the default
+     * color of the grid lines.
+     */
+    public static final Color THEME_LIGHT_GRID_COLOR = Color.LIGHT_GRAY;
+
+    /**
+     * Color of the grid lines in the dark theme, which is a dark gray that is
+     * less prominent than the frame line of the box.
+     */
+    public static final Color THEME_DARK_GRID_COLOR = new Color(64, 64, 64);
 
     /**
      * Color of the axis rulers in the dark theme, which is the light gray
@@ -121,6 +134,18 @@ public class Axes {
      * When hold is off, adding a new line will replace the old line plot.
      */
     protected boolean hold = false;
+
+    /**
+     * When grid is on, grid lines are drawn in the box on the ticks of the x
+     * axis and of the first y axis. Additional y axes of extensions of this
+     * class have no grid lines.
+     */
+    protected boolean grid = false;
+
+    /**
+     * Color of the grid lines, which is changed by the themes.
+     */
+    private Color gridColor = THEME_LIGHT_GRID_COLOR;
 
     /**
      * True if the dark theme was applied to this axes. It is used to apply the
@@ -683,6 +708,29 @@ public class Axes {
         xaxis.updatePlacement(yaxis);
         yaxis.updatePlacement(xaxis);
 
+        // The grid is drawn before the rulers, so that the tick marks cover
+        // it, and it stays within the frame of the box.
+        if (grid) {
+            xaxis.updateTickCoordinates();
+            yaxis.updateTickCoordinates();
+            g.setColor(gridColor);
+            ((Graphics2D) g).setStroke(new BasicStroke(1F));
+            for (int tickX : xaxis.tickCoordinates) {
+                if (tickX <= boxCoordinates[0] || tickX >= boxCoordinates[2]) {
+                    continue; // on or outside of the frame
+                }
+                g.drawLine(tickX, boxCoordinates[1] + 1,
+                        tickX, boxCoordinates[3] - 1);
+            }
+            for (int tickY : yaxis.tickCoordinates) {
+                if (tickY <= boxCoordinates[1] || tickY >= boxCoordinates[3]) {
+                    continue; // on or outside of the frame
+                }
+                g.drawLine(boxCoordinates[0] + 1, tickY,
+                        boxCoordinates[2] - 1, tickY);
+            }
+        }
+
         if (xaxis.isVisible()) {
             xaxis.paintContent(g);
         }
@@ -873,6 +921,23 @@ public class Axes {
     }
 
     /**
+     * Switches the grid on or off. The grid consists of gray lines on the
+     * ticks of the x axis and of the first y axis, which reach from the tick
+     * marks to the frame of the box. Additional y axes of YYAxes and MYAxes
+     * are not considered. The change becomes visible with the next rendering
+     * of the figure.
+     *
+     * @param value true - on, false - off
+     */
+    public void setGrid(boolean value) {
+        grid = value;
+    }
+
+    public boolean getGrid() {
+        return grid;
+    }
+
+    /**
      * Sets the position of the axes box relative to the containing figure.
      * Position is described with float values between 0 and 1 which describe
      * the lower left position of the axis system (first two values), the width
@@ -942,6 +1007,7 @@ public class Axes {
         box.setLineColor(THEME_DARK_BOX_LINE_COLOR);
         xaxis.setColor(THEME_DARK_AXIS_RULER_COLOR);
         yaxis.setColor(THEME_DARK_AXIS_RULER_COLOR);
+        gridColor = THEME_DARK_GRID_COLOR;
         themeDark = true;
         for (Cursor c : cursors) {
             c.setThemeDark();
@@ -971,6 +1037,7 @@ public class Axes {
         box.setLineColor(THEME_LIGHT_BOX_LINE_COLOR);
         xaxis.setColor(THEME_LIGHT_AXIS_RULER_COLOR);
         yaxis.setColor(THEME_LIGHT_AXIS_RULER_COLOR);
+        gridColor = THEME_LIGHT_GRID_COLOR;
         themeDark = false;
         for (Cursor c : cursors) {
             c.setThemeLight();
