@@ -18,7 +18,18 @@ public class YYAxes extends Axes {
 
     private final YAxisRuler secondaryYaxis = new YAxisRuler();
 
+    /**
+     * Default position of an axes system with a secondary y axis on the right
+     * side, which leaves the same space right of the box as left of it so that
+     * the secondary axis is not cut off.
+     */
+    protected static final float[] DEFAULT_POSITION
+            = new float[]{0.13F, 0.11F, 0.74F, 0.815F};
+
     public YYAxes() {
+        // Written to the field directly because setPosition may be overridden
+        // by a subclass whose fields are not initialized yet at this point.
+        System.arraycopy(DEFAULT_POSITION, 0, position, 0, position.length);
         secondaryYaxis.setLocation("right");
         secondaryYaxis.setColor(new Color(0, 127, 0));
         yaxis.setColor(PRIMARY_Y_AXIS_COLOR);

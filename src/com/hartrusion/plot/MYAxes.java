@@ -42,17 +42,34 @@ public class MYAxes extends YYAxes {
     private final List<YAxisRuler> myaxes = new ArrayList<>();
 
     /**
-     * Additional space between added Y Axes rulers on the left side.
+     * Width of the parent in pixels for which addYSpacing is defined. The
+     * share is converted into the maximum spacing in pixels with this width,
+     * which is the width of the example figure of the tests.
+     */
+    private static final float REFERENCE_PARENT_WIDTH = 548F;
+
+    /**
+     * Additional space between added Y Axes rulers on the left side, given as
+     * share of the reference parent width. The resulting spacing in pixels
+     * is the upper limit, so that the axes are moved together in a parent
+     * which is smaller than the reference width but keep their spacing in a
+     * larger one.
      */
     private float addYSpacing = 0.12F;
+
+    /**
+     * Width of the parent in pixels from the latest painting, which is needed
+     * to calculate the spacing share outside of the painting. It starts with
+     * the reference width.
+     */
+    private float lastParentWidth = REFERENCE_PARENT_WIDTH;
 
     /**
      * Describes the position of the axes construct as if the outer left axes
      * would be the outside of the box. The visible box will be smaller but
      * aligned to the right.
      */
-    private final float[] outerPosition
-            = new float[]{0.13F, 0.11F, 0.775F, 0.815F};
+    private final float[] outerPosition = DEFAULT_POSITION.clone();
 
     public MYAxes() {
         // at least one additional axes will be added when creating the
@@ -219,7 +236,7 @@ public class MYAxes extends YYAxes {
     public void setPosition(float[] position) {
         // Redirect this to other variable:
         System.arraycopy(position, 0, this.outerPosition, 0, position.length);
-        setSuperPosition();
+        setSuperPosition(lastParentWidth);
     }
 
     @Override
@@ -230,15 +247,33 @@ public class MYAxes extends YYAxes {
         outerPosition[2] = width;
         outerPosition[3] = height;
 
-        setSuperPosition();
+        setSuperPosition(lastParentWidth);
+    }
+
+    /**
+     * Returns the spacing between the additional y axes as share of the given
+     * parent width. It is limited so that the spacing in pixels never exceeds
+     * the spacing which results for the reference parent width.
+     *
+     * @param parentWidth width of the parent in pixels
+     * @return share of the parent width between 0 and 1
+     */
+    private float getYSpacingShare(float parentWidth) {
+        if (parentWidth <= REFERENCE_PARENT_WIDTH) {
+            return addYSpacing;
+        }
+        return addYSpacing * REFERENCE_PARENT_WIDTH / parentWidth;
     }
 
     /**
      * Updates the parent position variable accordingly depending on how many y
      * axes are being added to the left and how they are spaced.
+     *
+     * @param parentWidth width of the parent in pixels, which defines the
+     * spacing of the additional axes
      */
-    private void setSuperPosition() {
-        float xDiff = getAdditionalYAxesShare();
+    private void setSuperPosition(float parentWidth) {
+        float xDiff = getYSpacingShare(parentWidth) * (float) myaxes.size();
         super.setPosition(outerPosition[0] + xDiff,
                 outerPosition[1],
                 outerPosition[2] - xDiff,
@@ -248,9 +283,14 @@ public class MYAxes extends YYAxes {
     @Override
     public void paintContent(Graphics g,
             float parentWidth, float parentHeight) {
-        setSuperPosition(); // Manipulate the box coordinates first,
-        // and paint all the super stuff afterwards.
+        if (parentWidth > 0F) {
+            lastParentWidth = parentWidth;
+        }
+        setSuperPosition(lastParentWidth); // Manipulate the box coordinates
+        // first, and paint all the super stuff afterwards.
         super.paintContent(g, parentWidth, parentHeight);
+        float ySpacingPixels = getYSpacingShare(lastParentWidth)
+                * lastParentWidth;
         // Prepare the additional Y axes by supplying the coordinates.
         for (int idx = 0; idx < myaxes.size(); idx++) {
             // This has to be known to get the correct scaling of the lines
@@ -260,7 +300,7 @@ public class MYAxes extends YYAxes {
             // Calculate the X position (pixels) where this axes will be 
             // placed, can only be done after X axes has been drawn.
             myaxes.get(idx).setPlacement(xaxis.getCoordinateLineStart()
-                    - (int) (parentWidth * (addYSpacing * (float) (idx + 1))));
+                    - (int) (ySpacingPixels * (float) (idx + 1)));
             if (myaxes.get(idx).isVisible()) {
                 myaxes.get(idx).paintContent(g);
             }
@@ -277,7 +317,8 @@ public class MYAxes extends YYAxes {
     /**
      * Returns the share of the parent width which is occupied by the
      * additional y axes left of the box, which is the spacing of these axes
-     * multiplied by their number.
+     * multiplied by their number. The spacing depends on the parent width of
+     * the latest painting, because it is limited in pixels.
      *
      * <p>
      * LLM code generated with Claude Opus 5.5
@@ -286,7 +327,12 @@ public class MYAxes extends YYAxes {
      */
     @Override
     public float getAdditionalYAxesShare() {
-        return addYSpacing * (float) myaxes.size();
+        return getAdditionalYAxesShare(lastParentWidth);
+    }
+
+    @Override
+    public float getAdditionalYAxesShare(float parentWidth) {
+        return getYSpacingShare(parentWidth) * (float) myaxes.size();
     }
 
     @Override

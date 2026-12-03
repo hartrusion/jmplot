@@ -92,7 +92,8 @@ public class Axes {
      * position of the axis system (first two elements), the width and the
      * height of the axes object.
      */
-    private final float[] position = new float[]{0.13F, 0.11F, 0.775F, 0.815F};
+    protected final float[] position
+            = new float[]{0.13F, 0.11F, 0.775F, 0.815F};
 
     /**
      * Contains calculated int values where the box and axes will be placed in
@@ -988,6 +989,21 @@ public class Axes {
      * @return share of the parent width between 0 and 1
      */
     public float getAdditionalYAxesShare() {
+        return 0F;
+    }
+
+    /**
+     * Returns the share of the given parent width which is occupied by
+     * additional y axes left of the box. Axes with a spacing between these
+     * axes that is limited in pixels have a share that depends on the width,
+     * which allows code that stacks figures to calculate the share for the
+     * width it is about to paint with. This class has no additional y axes and
+     * returns 0.
+     *
+     * @param parentWidth width of the parent in pixels
+     * @return share of the parent width between 0 and 1
+     */
+    public float getAdditionalYAxesShare(float parentWidth) {
         return 0F;
     }
 
