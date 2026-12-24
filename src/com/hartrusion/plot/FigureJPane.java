@@ -30,14 +30,13 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 import java.beans.BeanProperty;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import javax.swing.JComponent;
 
 /**
  * A Swing JPanel class that is used to hold multiple axes objects. It can hold
  * manually added axes (the simplest version is one axes here) or a set of axes
- * for a subplot arrangement.
+ * for a subplot or a chart matrix arrangement.
  * <p>
  * Contrary to the matlab figure, this extends a panel and can therefore be used
  * as a drawing area on any GUI. If you use NetBeans GUI builder, just drag and
@@ -63,9 +62,18 @@ public class FigureJPane extends JComponent implements Figure {
      */
     private SubPlot subPlot;
 
+    /**
+     * Arrangement of several ChartRecorder objects in a grid, which is null if
+     * none is used. It is the counterpart of the subplot, which only arranges
+     * Axes objects.
+     */
+    private ChartMatrix chartMatrix;
+
     private int yRulers = 1;
 
     private int[] subplotLayout = {0, 0};
+
+    private int[] chartMatrixLayout = {0, 0};
 
     private Rectangle selectionRect = null;
     private Point leftDragStart = null;
@@ -335,24 +343,31 @@ public class FigureJPane extends JComponent implements Figure {
             return true;
         }
 
-        // Ask all axes
-        for (AbstractAxes a : axes) {
+        for (AbstractAxes a : getAllAxes()) {
             if (a.isDrawingDeprecated()) {
                 return true;
             }
         }
 
-        // Ask all subplot axes
-        if (subPlot != null) {
-            Iterator<Axes> it = subPlot.getAxesIterator();
-            while (it.hasNext()) {
-                if (it.next().isDrawingDeprecated()) {
-                    return true;
-                }
-            }
-        }
-
         return false;
+    }
+
+    /**
+     * Collects all axes which are displayed in this figure, regardless of
+     * whether they were added directly or belong to the subplot or to the
+     * chart matrix.
+     *
+     * @return new list in the order in which the axes are painted
+     */
+    private List<AbstractAxes> getAllAxes() {
+        List<AbstractAxes> allAxes = new ArrayList<>(axes);
+        if (subPlot != null) {
+            subPlot.getAxesIterator().forEachRemaining(allAxes::add);
+        }
+        if (chartMatrix != null) {
+            chartMatrix.getAxesIterator().forEachRemaining(allAxes::add);
+        }
+        return allAxes;
     }
 
     @Override
@@ -391,9 +406,30 @@ public class FigureJPane extends JComponent implements Figure {
         return subPlot;
     }
 
+    /**
+     * Adds a chart matrix, which displays several ChartRecorder objects in a
+     * grid layout. As with a subplot, the default axes of the figure is not
+     * removed by this call, so that clear is usually called before.
+     *
+     * @param cm chart matrix to display
+     */
+    public void addChartMatrix(ChartMatrix cm) {
+        chartMatrix = cm;
+    }
+
+    /**
+     * Returns the chart matrix of this figure.
+     *
+     * @return instance or null.
+     */
+    public ChartMatrix getChartMatrix() {
+        return chartMatrix;
+    }
+
     @Override
     public void clear() {
         subPlot = null;
+        chartMatrix = null;
         axes.clear();
         legends.clear();
     }
@@ -500,15 +536,8 @@ public class FigureJPane extends JComponent implements Figure {
      */
     public void paintFigureContent(Graphics2D g2,
             float parentWidth, float parentHeight) {
-        for (AbstractAxes a : axes) {
+        for (AbstractAxes a : getAllAxes()) {
             a.paintContent(g2, parentWidth, parentHeight);
-        }
-        if (subPlot != null) {
-            Iterator<Axes> axIterator = subPlot.getAxesIterator();
-            while (axIterator.hasNext()) {
-                Axes a = axIterator.next();
-                a.paintContent(g2, parentWidth, parentHeight);
-            }
         }
         for (Legend legend : legends) {
             legend.awtPaintComponents(g2);
@@ -531,19 +560,13 @@ public class FigureJPane extends JComponent implements Figure {
 
     /**
      * Paints the cursors of the cursor modes of all axes, including the axes
-     * of a subplot, so that their value boxes use the same font as the
+     * of a subplot or a chart matrix, so that their value boxes use the same font as the
      * tick labels below them.
      */
     private void paintInteractiveCursors(Graphics2D g2) {
         prepareGraphics(g2);
-        for (AbstractAxes a : axes) {
+        for (AbstractAxes a : getAllAxes()) {
             a.paintInteractiveCursors(g2);
-        }
-        if (subPlot != null) {
-            Iterator<Axes> it = subPlot.getAxesIterator();
-            while (it.hasNext()) {
-                it.next().paintInteractiveCursors(g2);
-            }
         }
     }
 
@@ -631,6 +654,56 @@ public class FigureJPane extends JComponent implements Figure {
         }
     }
 
+    public int[] getChartMatrixLayout() {
+        return chartMatrixLayout;
+    }
+
+    @BeanProperty(preferred = true, visualUpdate = true, description
+            = "Chart Matrix Layout")
+    public void setChartMatrixLayout(int[] chartMatrixLayout) {
+        if (chartMatrixLayout.length != 2) {
+            throw new IllegalArgumentException("Must be array with 2 values.");
+        }
+        if (chartMatrixLayout[0] < 0 || chartMatrixLayout[1] < 0) {
+            throw new IllegalArgumentException("Values must not be negative.");
+        }
+        if (!java.util.Arrays.equals(
+                this.chartMatrixLayout, chartMatrixLayout)) {
+            int[] old = this.chartMatrixLayout;
+            this.chartMatrixLayout = chartMatrixLayout.clone();
+
+            ChartMatrix cm = new ChartMatrix();
+            cm.initAxes(chartMatrixLayout[0], chartMatrixLayout[1]);
+            addChartMatrix(cm);
+
+            firePropertyChange("chartMatrixLayout", old, chartMatrixLayout);
+        }
+    }
+
+    public float[] getChartMatrixPosition() {
+        if (chartMatrix == null) {
+            return null;
+        }
+        return chartMatrix.getAxesPositions();
+    }
+
+    @BeanProperty(preferred = true, visualUpdate = true, description
+            = "Chart Matrix position values")
+    public void setChartMatrixPosition(float[] chartMatrixPosition) {
+        if (chartMatrixPosition.length != 4) {
+            throw new IllegalArgumentException("Must be array with 4 values.");
+        }
+        if (chartMatrixPosition[2] < 0 || chartMatrixPosition[3] < 0) {
+            throw new IllegalArgumentException("Size values must be positive.");
+        }
+        if (chartMatrix != null) {
+            float[] old = chartMatrix.getAxesPositions();
+            chartMatrix.setAxesPositions(chartMatrixPosition.clone());
+            firePropertyChange("chartMatrixPosition", old,
+                    chartMatrixPosition);
+        }
+    }
+
     /**
      * Get the axes at the specified coordinates.
      *
@@ -639,18 +712,9 @@ public class FigureJPane extends JComponent implements Figure {
      * @return Axes object or null, if nothing exists at the given coodrinates.
      */
     private AbstractAxes getAxes(int x, int y) {
-        for (AbstractAxes a : axes) {
+        for (AbstractAxes a : getAllAxes()) {
             if (a.containsPoint(x, y)) {
                 return a;
-            }
-        }
-        if (subPlot != null) {
-            Iterator<Axes> it = subPlot.getAxesIterator();
-            while (it.hasNext()) {
-                Axes a = it.next();
-                if (a.containsPoint(x, y)) {
-                    return a;
-                }
             }
         }
         return null;

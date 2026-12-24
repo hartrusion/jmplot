@@ -68,14 +68,14 @@ public final class VisualizeData {
     private VisualizeData() {// prevent instance
     }
 
-    private static AbstractAxes currentAxes;
+    private static Axes currentAxes;
     private static Figure currentFigure;
 
-    public static void setCurrentAxes(AbstractAxes a) {
+    public static void setCurrentAxes(Axes a) {
         currentAxes = a;
     }
 
-    public static AbstractAxes gca() {
+    public static Axes gca() {
         return currentAxes;
     }
 
@@ -111,7 +111,12 @@ public final class VisualizeData {
             }
             // we might have a currentFigure or just created one - try to get
             // the currentAxes.
-            currentAxes = currentFigure.getLastAxes();
+            AbstractAxes lastAxes = currentFigure.getLastAxes();
+            if (lastAxes instanceof Axes) {
+                currentAxes = (Axes) lastAxes;
+            } else if (lastAxes != null) {
+                currentFigure.clear(); // plot does not support other types
+            }
             if (currentAxes == null) { // if it's not there,
                 currentAxes = new Axes(); // create and add it
                 currentFigure.addAxes(currentAxes);
@@ -166,8 +171,10 @@ public final class VisualizeData {
             }
             // we might have a currentFigure or just created one - try to get
             // the currentAxes.
-            currentAxes = currentFigure.getLastAxes();
-            if (!(currentAxes instanceof YYAxes)) {
+            AbstractAxes lastAxes = currentFigure.getLastAxes();
+            if (lastAxes instanceof YYAxes) {
+                currentAxes = (YYAxes) lastAxes;
+            } else {
                 currentAxes = null; // this is an old axes of wrong type.
                 currentFigure.clear();
             }
@@ -226,8 +233,10 @@ public final class VisualizeData {
             }
             // we might have a currentFigure or just created one - try to get
             // the currentAxes.
-            currentAxes = currentFigure.getLastAxes();
-            if (!(currentAxes instanceof MYAxes)) {
+            AbstractAxes lastAxes = currentFigure.getLastAxes();
+            if (lastAxes instanceof MYAxes) {
+                currentAxes = (MYAxes) lastAxes;
+            } else {
                 currentAxes = null; // this is an old axes of wrong type.
                 currentFigure.clear();
             }

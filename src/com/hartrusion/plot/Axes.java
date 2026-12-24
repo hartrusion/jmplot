@@ -42,6 +42,12 @@ import java.util.List;
 public class Axes extends AbstractAxes {
 
     /**
+     * The subplot this axes is assigned to, if it is existing. Can be null if
+     * the axes is not being managed by a subplot.
+     */
+    private SubPlot parentSubPlot;
+
+    /**
      * Listeners which are notified when the x axis limits are set, mainly
      * used by XAxisLink to zoom several axes together.
      */
@@ -71,6 +77,17 @@ public class Axes extends AbstractAxes {
      */
     private static final int X_CURSOR_DELTA_BOX_OFFSET
             = XCursor.HANDLE_HEIGHT + 3;
+
+    /**
+     * Adds a line like the parent class does and makes this axes the current
+     * axes of VisualizeData, whose plot commands only work with this kind of
+     * axes.
+     */
+    @Override
+    protected void addLine(Line l, XAxisRuler xRuler) {
+        super.addLine(l, xRuler);
+        VisualizeData.setCurrentAxes(this);
+    }
 
     @Override
     protected boolean isCursorModeSupported(CursorMode mode) {
@@ -304,6 +321,14 @@ public class Axes extends AbstractAxes {
 
     public void removeLimitListener(AxesLimitListener listener) {
         limitListeners.remove(listener);
+    }
+
+    public SubPlot getSubPlot() {
+        return parentSubPlot;
+    }
+
+    public void setSubPlot(SubPlot parent) {
+        this.parentSubPlot = parent;
     }
 
     /**

@@ -177,12 +177,6 @@ public abstract class AbstractAxes {
     protected boolean themeDark = false;
 
     /**
-     * The subplot this axes is assigned to, if it is existing. Can be null if
-     * the axes is not being managed by a subplot.
-     */
-    private SubPlot parentSubPlot;
-
-    /**
      * Behaviour of this axes on a click with the left mouse button, which is
      * NONE by default so that clicks do not create cursors.
      */
@@ -241,8 +235,6 @@ public abstract class AbstractAxes {
             l.setLineColor(getNewLineColor(xRuler));
         }
         l.initComponent(xRuler, yaxis);
-        // Adding a line will set this axes to the last current axes.
-        VisualizeData.setCurrentAxes(this);
         if (!hold) { // trigger autoscale
             // The ticks are set to round values by xLim and yLim, which
             // are called by the autoscaling.
@@ -952,14 +944,6 @@ public abstract class AbstractAxes {
         for (Text t : texts) {
             t.setThemeLight();
         }
-    }
-
-    public SubPlot getSubPlot() {
-        return parentSubPlot;
-    }
-
-    public void setSubPlot(SubPlot parent) {
-        this.parentSubPlot = parent;
     }
 
     /**
