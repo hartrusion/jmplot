@@ -29,16 +29,16 @@ import java.awt.Graphics2D;
 
 /**
  * Contains some properties for the background box. The drawing is done in the
- * Axes class so there is not that much to see here.
+ * AbstractAxes class so there is not that much to see here.
  *
  * @author Viktor Alexander Hartung
  */
 class Box extends AxisElementProperties {
 
-    private Color lineColor = Axes.THEME_LIGHT_BOX_LINE_COLOR;
+    private Color lineColor = AbstractAxes.THEME_LIGHT_BOX_LINE_COLOR;
 
     Box() {
-        color = Axes.THEME_LIGHT_BOX_BACKGROUND_COLOR;
+        color = AbstractAxes.THEME_LIGHT_BOX_BACKGROUND_COLOR;
         stroke = new BasicStroke(1F);
     }
 

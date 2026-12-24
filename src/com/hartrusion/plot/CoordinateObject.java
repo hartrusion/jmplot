@@ -46,6 +46,16 @@ public abstract class CoordinateObject {
     }
     
     /**
+     * Returns the currently assigned x axis ruler object to which this object
+     * refers to.
+     *
+     * @return XAxisRuler
+     */
+    public XAxisRuler getXAxis() {
+        return (XAxisRuler) xaxis;
+    }
+
+    /**
      * Returns the currently assigned y axis ruler object to which this object
      * refers to.
      * 

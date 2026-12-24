@@ -45,7 +45,7 @@ public class FigurePane extends Panel implements Figure {
     /**
      * A list containing all axes that are included in this figure panel.
      */
-    private List<Axes> axes = new ArrayList<>();
+    private List<AbstractAxes> axes = new ArrayList<>();
 
     /**
      * Reference to a subplot manager, holding some information about the axes
@@ -54,12 +54,12 @@ public class FigurePane extends Panel implements Figure {
     private SubPlot subPlot;
 
     @Override
-    public void addAxes(Axes a) {
+    public void addAxes(AbstractAxes a) {
         axes.add(a);
     }
 
     @Override
-    public Axes getLastAxes() {
+    public AbstractAxes getLastAxes() {
         if (axes.isEmpty()) {
             return null;
         }
@@ -85,7 +85,7 @@ public class FigurePane extends Panel implements Figure {
     @Override
     public void paint(Graphics g) {
         super.paint(g);
-        for (Axes a : axes) {
+        for (AbstractAxes a : axes) {
             a.paintContent(
                     g, (float) getWidth() - 1, (float) getHeight() - 1);
         }

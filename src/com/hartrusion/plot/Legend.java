@@ -65,7 +65,7 @@ public class Legend {
      * the axes it is usually placed in.
      */
     public static final Color THEME_DARK_BACKGROUND_COLOR
-            = Axes.THEME_DARK_BOX_BACKGROUND_COLOR;
+            = AbstractAxes.THEME_DARK_BOX_BACKGROUND_COLOR;
 
     /**
      * Border color of the legend box in the dark theme, which equals the
@@ -73,7 +73,7 @@ public class Legend {
      * the same color as the text, just as it is in the light theme.
      */
     public static final Color THEME_DARK_BORDER_COLOR
-            = Axes.THEME_DARK_AXIS_RULER_COLOR;
+            = AbstractAxes.THEME_DARK_AXIS_RULER_COLOR;
 
     /**
      * Color of the label text in the dark theme, which equals the axis ruler
@@ -81,7 +81,7 @@ public class Legend {
      * alike.
      */
     public static final Color THEME_DARK_TEXT_COLOR
-            = Axes.THEME_DARK_AXIS_RULER_COLOR;
+            = AbstractAxes.THEME_DARK_AXIS_RULER_COLOR;
 
     /**
      * Background color of the legend box which is used for drawing. It is
@@ -136,7 +136,7 @@ public class Legend {
      * Optional reference to an Axes object. If set, the legend will be
      * positioned relative to the axes box (top-right corner with inset).
      */
-    private Axes axes = null;
+    private AbstractAxes axes = null;
 
     /**
      * Inset in pixels from the axes box edge when bound to an Axes.
@@ -159,7 +159,7 @@ public class Legend {
      *
      * @param axes Axes to bind to, or null to unbind.
      */
-    public void setLocationInsideAxes(Axes axes) {
+    public void setLocationInsideAxes(AbstractAxes axes) {
         this.axes = axes;
     }
 

@@ -159,7 +159,7 @@ abstract class AxisRuler extends AxisElementProperties {
     protected String label;
 
     AxisRuler() {
-        color = Axes.THEME_LIGHT_AXIS_RULER_COLOR;
+        color = AbstractAxes.THEME_LIGHT_AXIS_RULER_COLOR;
         stroke = new BasicStroke(1F);
 
         // Construct the default axis from 0 to 10. This is moved here
@@ -383,6 +383,18 @@ abstract class AxisRuler extends AxisElementProperties {
 
     public String getLocation() {
         return location;
+    }
+
+    /**
+     * Sets the placement of this ruler directly instead of deriving it from
+     * the location, which is used for additional rulers that are placed next
+     * to the primary one.
+     *
+     * @param placement pixel position on the drawing area, which is the Y
+     * coordinate for an x axis and the X coordinate for a y axis
+     */
+    public void setPlacement(int placement) {
+        this.placement = placement;
     }
 
     /**

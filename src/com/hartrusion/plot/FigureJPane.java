@@ -50,7 +50,7 @@ public class FigureJPane extends JComponent implements Figure {
     /**
      * A list containing all axes that are included in this figure panel.
      */
-    private final List<Axes> axes = new ArrayList<>();
+    private final List<AbstractAxes> axes = new ArrayList<>();
 
     /**
      * A list containing all legends that are included in this figure panel.
@@ -71,7 +71,7 @@ public class FigureJPane extends JComponent implements Figure {
     private Point leftDragStart = null;
     private Point rightDragStart = null;
 
-    private Axes activeAxes = null;
+    private AbstractAxes activeAxes = null;
 
     /**
      * X cursor whose handle is dragged with the left mouse button, or null if
@@ -241,7 +241,7 @@ public class FigureJPane extends JComponent implements Figure {
             public void mouseMoved(MouseEvent e) {
                 // Show a resize pointer over the handle of an x cursor, so
                 // that it is visible that the cursor can be dragged.
-                Axes targetAxes = getAxes(e.getX(), e.getY());
+                AbstractAxes targetAxes = getAxes(e.getX(), e.getY());
                 int pointerType = java.awt.Cursor.DEFAULT_CURSOR;
                 if (targetAxes != null && targetAxes.findXCursorHandle(
                         e.getX(), e.getY()) != null) {
@@ -255,7 +255,7 @@ public class FigureJPane extends JComponent implements Figure {
 
             @Override
             public void mouseWheelMoved(MouseWheelEvent e) {
-                Axes targetAxes = getAxes(e.getX(), e.getY());
+                AbstractAxes targetAxes = getAxes(e.getX(), e.getY());
                 if (targetAxes == null) {
                     return;
                 }
@@ -336,7 +336,7 @@ public class FigureJPane extends JComponent implements Figure {
         }
 
         // Ask all axes
-        for (Axes a : axes) {
+        for (AbstractAxes a : axes) {
             if (a.isDrawingDeprecated()) {
                 return true;
             }
@@ -356,12 +356,12 @@ public class FigureJPane extends JComponent implements Figure {
     }
 
     @Override
-    public void addAxes(Axes a) {
+    public void addAxes(AbstractAxes a) {
         axes.add(a);
     }
 
     @Override
-    public Axes getLastAxes() {
+    public AbstractAxes getLastAxes() {
         if (axes.isEmpty()) {
             return null;
         }
@@ -500,7 +500,7 @@ public class FigureJPane extends JComponent implements Figure {
      */
     public void paintFigureContent(Graphics2D g2,
             float parentWidth, float parentHeight) {
-        for (Axes a : axes) {
+        for (AbstractAxes a : axes) {
             a.paintContent(g2, parentWidth, parentHeight);
         }
         if (subPlot != null) {
@@ -536,7 +536,7 @@ public class FigureJPane extends JComponent implements Figure {
      */
     private void paintInteractiveCursors(Graphics2D g2) {
         prepareGraphics(g2);
-        for (Axes a : axes) {
+        for (AbstractAxes a : axes) {
             a.paintInteractiveCursors(g2);
         }
         if (subPlot != null) {
@@ -638,8 +638,8 @@ public class FigureJPane extends JComponent implements Figure {
      * @param y
      * @return Axes object or null, if nothing exists at the given coodrinates.
      */
-    private Axes getAxes(int x, int y) {
-        for (Axes a : axes) {
+    private AbstractAxes getAxes(int x, int y) {
+        for (AbstractAxes a : axes) {
             if (a.containsPoint(x, y)) {
                 return a;
             }

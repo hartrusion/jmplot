@@ -51,7 +51,7 @@ public class Text extends CoordinateObject {
      * of the text and equals the axis label color of the light axes theme.
      */
     public static final Color THEME_LIGHT_COLOR
-            = Axes.THEME_LIGHT_AXIS_RULER_COLOR;
+            = AbstractAxes.THEME_LIGHT_AXIS_RULER_COLOR;
 
     /**
      * Color of the text in the dark theme, which equals the axis ruler color
@@ -59,7 +59,7 @@ public class Text extends CoordinateObject {
      * alike, just as they do in the light theme.
      */
     public static final Color THEME_DARK_COLOR
-            = Axes.THEME_DARK_AXIS_RULER_COLOR;
+            = AbstractAxes.THEME_DARK_AXIS_RULER_COLOR;
 
     /**
      * Color of the text which is used for drawing. It is changed by the theme

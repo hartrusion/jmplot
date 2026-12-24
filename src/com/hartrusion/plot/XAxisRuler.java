@@ -33,6 +33,13 @@ import java.awt.Graphics2D;
  */
 class XAxisRuler extends AxisRuler {
 
+    /**
+     * Distance in pixels between the axis line at the top and the baseline of
+     * the label above it, which leaves the space for the tick labels between
+     * them.
+     */
+    private static final int TOP_LABEL_OFFSET = 18;
+
     XAxisRuler() {
         location = "bottom";
     }
@@ -98,11 +105,15 @@ class XAxisRuler extends AxisRuler {
             // X-Position: Middle position between axes start and end in x
             // direction, minus the labels half-length to center it.
             // Y-Position: placement (Y-coordinate of the X-axes) and more
-            // 32 px down.
+            // 32 px down, or above the tick labels for an axis at the top.
+            int yPosition = placement + 32;
+            if (location.equals("top")) {
+                yPosition = placement - TOP_LABEL_OFFSET;
+            }
             g.drawString(label,
                     coordinates[0] + (coordinates[1] - coordinates[0]) / 2
                     - fm.stringWidth(label) / 2,
-                    placement + 32);
+                    yPosition);
         }
     }
 }

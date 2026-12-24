@@ -141,11 +141,11 @@ public interface Figure {
 
     /**
      * Adds a new axes to this FigurePanel. A figure can display multiple axes
-     * systems.
+     * systems of any kind, for example Axes or ChartRecorder.
      *
      * @param a
      */
-    public void addAxes(Axes a);
+    public void addAxes(AbstractAxes a);
     
     /**
      * Adds a legend object that will be displayed on this Figure. A figure can
@@ -186,7 +186,7 @@ public interface Figure {
      *
      * @return Axes reference.
      */
-    public Axes getLastAxes();
+    public AbstractAxes getLastAxes();
 
     public void clear();
 }

@@ -68,14 +68,14 @@ public final class VisualizeData {
     private VisualizeData() {// prevent instance
     }
 
-    private static Axes currentAxes;
+    private static AbstractAxes currentAxes;
     private static Figure currentFigure;
 
-    public static void setCurrentAxes(Axes a) {
+    public static void setCurrentAxes(AbstractAxes a) {
         currentAxes = a;
     }
 
-    public static Axes gca() {
+    public static AbstractAxes gca() {
         return currentAxes;
     }
 
@@ -450,7 +450,7 @@ public final class VisualizeData {
         if (currentFigure == null) {
             return;
         }
-        Axes ax = currentFigure.getLastAxes();
+        AbstractAxes ax = currentFigure.getLastAxes();
         // Is there already a legend?
         Legend leg = currentFigure.getLastLegend();
         if (leg == null) {

@@ -66,16 +66,6 @@ class YAxisRuler extends AxisRuler {
         }
     }
 
-    /**
-     * Manually sets the placement in X direction where this Y ruler will be
-     * placed on the drawing area. Used to set the placement manually.
-     *
-     * @param placement
-     */
-    public void setPlacement(int placement) {
-        this.placement = placement;
-    }
-
     public void paintContent(Graphics g) {
         setGraphics((Graphics2D) g);
         FontMetrics fm = g.getFontMetrics();
