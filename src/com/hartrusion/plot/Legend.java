@@ -116,6 +116,12 @@ public class Legend {
     public static final int ENTRY_SPACING = 1;
 
     /**
+     * Horizontal spacing in pixels between the longest label of a column and
+     * the sample lines of the next column.
+     */
+    public static final int COLUMN_SPACING = 10;
+
+    /**
      * Length of the exemplary sample line in pixels.
      */
     public static final int SAMPLE_LINE_LENGTH = 20;
@@ -134,9 +140,20 @@ public class Legend {
 
     /**
      * Optional reference to an Axes object. If set, the legend will be
-     * positioned relative to the axes box (top-right corner with inset).
+     * positioned relative to the axes box as described by the placement.
      */
     private AbstractAxes axes = null;
+
+    /**
+     * Side or corner of the axes box at which the legend is displayed. It has
+     * no meaning as long as the legend is not bound to an Axes.
+     */
+    private Placement placement = Placement.NorthWest;
+
+    /**
+     * Highest number of columns into which the entries are arranged.
+     */
+    private int columns = 1;
 
     /**
      * Inset in pixels from the axes box edge when bound to an Axes.
@@ -154,13 +171,47 @@ public class Legend {
 
     /**
      * Binds this legend to an Axes object. When bound, the legend will
-     * automatically position itself inside the axes box (top-right corner) and
-     * ignore the manually set xPosition/yPosition.
+     * automatically position itself inside the axes box according to its
+     * placement and ignore the manually set xPosition/yPosition.
      *
      * @param axes Axes to bind to, or null to unbind.
      */
     public void setLocationInsideAxes(AbstractAxes axes) {
         this.axes = axes;
+    }
+
+    /**
+     * Sets where the legend is displayed inside the box of the Axes that it is
+     * bound to with setLocationInsideAxes. The default is NorthWest.
+     *
+     * <p>
+     * LLM code generated with Claude Opus 5.6
+     *
+     * @param placement side or corner of the axes box
+     */
+    public void setPlacement(Placement placement) {
+        this.placement = placement;
+    }
+
+    /**
+     * Sets the number of columns into which the entries are arranged. The
+     * entries fill a column from top to bottom before the next column begins,
+     * and all columns except the last one have the same number of entries. If
+     * the entries already fit into fewer columns with this number of rows, the
+     * remaining columns are omitted, for example 4 entries only need 2 of 3
+     * columns. The default is one column.
+     *
+     * <p>
+     * LLM code generated with Claude Opus 5.6
+     *
+     * @param columns number of columns, at least 1
+     */
+    public void setColumns(int columns) {
+        if (columns < 1) {
+            throw new IllegalArgumentException(
+                    "Number of columns must be >= 1");
+        }
+        this.columns = columns;
     }
 
     /**
@@ -199,7 +250,7 @@ public class Legend {
      *
      * <p>
      * The method computes the required box size dynamically based on the number
-     * of lines and the width of the longest label text.</p>
+     * of rows and the width of the longest label text of each column.</p>
      *
      * @param g Graphics object from the paint method
      */
@@ -219,30 +270,32 @@ public class Legend {
         FontMetrics fm = g.getFontMetrics();
 
         int entryHeight = fm.getHeight(); // height of one text line
-        int maxLabelWidth = 0;
 
-        for (Line line : lines) {
-            String label = line.getLabel();
+        // Integer division that rounds up. Fewer columns than requested are
+        // used if the rows can already hold all entries.
+        int n = lines.size();
+        int rows = (n + columns - 1) / columns;
+        int usedColumns = (n + rows - 1) / rows;
+
+        // Each column is as wide as its own longest label requires.
+        int[] columnWidth = new int[usedColumns];
+        for (int i = 0; i < n; i++) {
+            int width = SAMPLE_LINE_LENGTH + TEXT_OFFSET;
+            String label = lines.get(i).getLabel();
             if (label != null) {
-                int w = fm.stringWidth(label);
-                if (w > maxLabelWidth) {
-                    maxLabelWidth = w;
-                }
+                width += fm.stringWidth(label);
             }
+            columnWidth[i / rows] = Math.max(columnWidth[i / rows], width);
         }
 
-        // Box width: PADDING + sampleLine + textOffset + longestLabel + PADDING
-        int boxWidth = PADDING
-                + SAMPLE_LINE_LENGTH
-                + TEXT_OFFSET
-                + maxLabelWidth
-                + PADDING;
+        int boxWidth = 2 * PADDING + (usedColumns - 1) * COLUMN_SPACING;
+        for (int width : columnWidth) {
+            boxWidth += width;
+        }
 
-        // Box height: PADDING + n * entryHeight + (n-1) * entrySpacing + PADDING
-        int n = lines.size();
         int boxHeight = PADDING
-                + n * entryHeight
-                + (n - 1) * ENTRY_SPACING
+                + rows * entryHeight
+                + (rows - 1) * ENTRY_SPACING
                 + PADDING;
 
         // After sizes are known, draw the legend box.
@@ -253,10 +306,21 @@ public class Legend {
 
         if (axes != null) {
             // boxCoordinates: [upper-left X, upper-left Y, lower-right X, lower-right Y]
-            // Place legend at top-right inside the axes box with AXES_INSET margin.
-            // drawX = axes.boxCoordinates[2] - AXES_INSET - boxWidth;
-            drawX = axes.boxCoordinates[0] + AXES_INSET; // top-left
-            drawY = axes.boxCoordinates[1] + AXES_INSET;
+            int left = axes.boxCoordinates[0] + AXES_INSET;
+            int top = axes.boxCoordinates[1] + AXES_INSET;
+            int right = axes.boxCoordinates[2] - AXES_INSET - boxWidth;
+            int bottom = axes.boxCoordinates[3] - AXES_INSET - boxHeight;
+
+            drawX = switch (placement) {
+                case NorthWest, West, SouthWest -> left;
+                case North, South -> (left + right) / 2;
+                case NorthEast, East, SouthEast -> right;
+            };
+            drawY = switch (placement) {
+                case NorthWest, North, NorthEast -> top;
+                case West, East -> (top + bottom) / 2;
+                case SouthWest, South, SouthEast -> bottom;
+            };
         } else {
             drawX = xPosition;
             drawY = yPosition;
@@ -273,15 +337,19 @@ public class Legend {
         // Draw each entry of the legend, this is not done here but in the
         // Line object itself as the line object knows best how it looks like, 
         // this prevens unnecessary passing of data.
+        int entryX = drawX + PADDING; // start of the sample line
         for (int i = 0; i < n; i++) {
-            // X start of the sample line inside the box
-            int entryX = drawX + PADDING;
+            int row = i % rows;
+            if (i > 0 && row == 0) {
+                // The previous column is full, so the next one begins.
+                entryX += columnWidth[i / rows - 1] + COLUMN_SPACING;
+            }
 
             // Y center of this entry: top padding + half an entry height
-            // for the first entry, then offset by (entryHeight + spacing)
-            // for each subsequent entry.
+            // for the first row, then offset by (entryHeight + spacing)
+            // for each subsequent row.
             int entryYCenter = drawY + PADDING
-                    + i * (entryHeight + ENTRY_SPACING)
+                    + row * (entryHeight + ENTRY_SPACING)
                     + entryHeight / 2;
 
             lines.get(i).drawToLegend(g, entryX, entryYCenter,

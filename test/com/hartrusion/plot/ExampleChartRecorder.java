@@ -71,6 +71,8 @@ public class ExampleChartRecorder {
             legend.addLine(recorder.getLine(number));
         }
         legend.setLocationInsideAxes(recorder);
+        legend.setPlacement(Placement.South);
+        legend.setColumns(3);
 
         // The new figure contains no axes besides the recorder, because the
         // default axes is removed by clear.
