@@ -23,6 +23,8 @@
  */
 package com.hartrusion.plot;
 
+import java.awt.AlphaComposite;
+import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.concurrent.ExecutorService;
@@ -44,10 +46,32 @@ public class PaintThreadManager {
     private final FigureJPane figure;
 
     /**
-     * The pre-rendered plot image. Written by the render thread, read by the
-     * EDT. Volatile ensures visibility without locking.
+     * Guards the exchange of plotImage and spareImage. The EDT holds it while
+     * it copies the plot image to the screen, and the render thread holds it
+     * only to exchange the two images, but never while it renders. The EDT
+     * therefore never waits for a rendering.
      */
-    private volatile BufferedImage plotImage = null;
+    private final Object imageLock = new Object();
+
+    /**
+     * The pre-rendered plot image, which is painted by the EDT and never
+     * modified as long as it is assigned to this field. Guarded by imageLock.
+     */
+    private BufferedImage plotImage = null;
+
+    /**
+     * The previous plot image, into which the render thread renders the next
+     * one. Using two images alternately avoids the allocation of several
+     * megabytes for each update of a live plot. Guarded by imageLock.
+     */
+    private BufferedImage spareImage = null;
+
+    /**
+     * Image for zooming and panning with the mouse, which is rendered and
+     * painted by the EDT. It is only used by the EDT and is separate from the
+     * other images, because the render thread may be working at the same time.
+     */
+    private BufferedImage interactiveImage = null;
 
     /**
      * Guards against submitting multiple render tasks concurrently.
@@ -105,10 +129,39 @@ public class PaintThreadManager {
     }
 
     /**
-     * Returns the last rendered image, or null if none exists yet.
+     * Tells whether a rendered image exists that can be painted.
      */
-    BufferedImage getPlotImage() {
-        return plotImage;
+    boolean hasPlotImage() {
+        synchronized (imageLock) {
+            return plotImage != null;
+        }
+    }
+
+    /**
+     * Paints the last rendered image, or nothing if none exists yet. Called
+     * from paintComponent on the EDT.
+     *
+     * @param g graphics object of the figure
+     */
+    void paintPlotImage(Graphics g) {
+        synchronized (imageLock) {
+            if (plotImage != null) {
+                g.drawImage(plotImage, 0, 0, null);
+            }
+        }
+    }
+
+    /**
+     * Renders the figure immediately and paints the result, which is used for
+     * zooming and panning with the mouse. Must only be called on the EDT.
+     *
+     * @param g graphics object of the figure
+     * @param w width of the figure in pixels, greater than zero
+     * @param h height of the figure in pixels, greater than zero
+     */
+    void paintInteractive(Graphics g, int w, int h) {
+        interactiveImage = renderImage(interactiveImage, w, h);
+        g.drawImage(interactiveImage, 0, 0, null);
     }
 
     /**
@@ -168,15 +221,19 @@ public class PaintThreadManager {
             executor.shutdown();
             executor = null;
         }
-        plotImage = null;
+        synchronized (imageLock) {
+            plotImage = null;
+            spareImage = null;
+        }
+        interactiveImage = null;
         lastWidth = -1;
         lastHeight = -1;
     }
 
     /**
      * The actual render work. Runs on the executor thread (off-EDT).
-     * Builds a new BufferedImage, paints the figure content into it,
-     * then triggers repaint() so the EDT picks up the new image.
+     * Paints the figure content into the spare image, exchanges it with the
+     * plot image and triggers repaint() so the EDT picks up the new image.
      */
     private void renderTask() {
         try {
@@ -189,7 +246,16 @@ public class PaintThreadManager {
                     return; // component not yet laid out
                 }
 
-                plotImage = renderImage(w, h); // volatile write
+                BufferedImage target;
+                synchronized (imageLock) {
+                    target = spareImage;
+                    spareImage = null;
+                }
+                target = renderImage(target, w, h);
+                synchronized (imageLock) {
+                    spareImage = plotImage;
+                    plotImage = target;
+                }
                 lastWidth = w;
                 lastHeight = h;
 
@@ -215,20 +281,32 @@ public class PaintThreadManager {
     }
 
     /**
-     * Renders one complete frame of the figure into a new image. Besides the
-     * render thread, the figure calls this on the EDT for zooming and
-     * panning with the mouse, so that the image which is painted at once and
-     * the image of the render thread which replaces it afterwards are painted
-     * with the same font and rendering hints and look exactly the same.
+     * Renders one complete frame of the figure. Besides the render thread,
+     * the EDT calls this for zooming and panning with the mouse, so that the
+     * image which is painted at once and the image of the render thread which
+     * replaces it afterwards are painted with the same font and rendering
+     * hints and look exactly the same.
      *
+     * @param reusable image that is overwritten if it has the right size, or
+     * null to create a new one
      * @param w width of the image in pixels, greater than zero
      * @param h height of the image in pixels, greater than zero
      * @return the rendered image
      */
-    BufferedImage renderImage(int w, int h) {
-        BufferedImage img = new BufferedImage(w, h,
-                BufferedImage.TYPE_INT_ARGB);
+    private BufferedImage renderImage(BufferedImage reusable, int w, int h) {
+        BufferedImage img = reusable;
+        boolean reused = img != null
+                && img.getWidth() == w && img.getHeight() == h;
+        if (!reused) {
+            img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        }
         Graphics2D g2 = img.createGraphics();
+        if (reused) {
+            // Make the previous frame transparent again.
+            g2.setComposite(AlphaComposite.Clear);
+            g2.fillRect(0, 0, w, h);
+            g2.setComposite(AlphaComposite.SrcOver);
+        }
         figure.prepareGraphics(g2);
 
         if (figure.isOpaque()) {

@@ -344,17 +344,32 @@ abstract class AxisRuler extends AxisElementProperties {
 
     /**
      * Calculates the position of a float value in reference to this axis'
-     * limits. This is heavily used by elements that plot into the axes to
-     * transfer the plot values to pixel values for drawing.
+     * limits. This is used by elements that are placed on whole pixels, such
+     * as ticks, markers and cursors. The result is the pixel closest to the
+     * exact position, so that these elements match the lines, which are drawn
+     * at the exact position.
      *
      * @param value A value, likely betweel lim[0] and lim[1]
      * @return pixel position in the direction of this axis.
      */
     public int getCoordinateValue(float value) {
-        return coordinates[0]
-                + (int) (((float) (coordinates[1] - coordinates[0]))
+        return Math.round(getExactCoordinateValue(value));
+    }
+
+    /**
+     * Calculates the position of a float value like getCoordinateValue, but
+     * without rounding it to a whole pixel. This is heavily used by the lines,
+     * because antialiasing requires the positions between the pixels.
+     *
+     * @param value A value, likely between lim[0] and lim[1]
+     * @return exact position in pixels in the direction of this axis, which is
+     * not finite if the value is not finite or if the axis has no range
+     */
+    float getExactCoordinateValue(float value) {
+        return (float) coordinates[0]
+                + ((float) (coordinates[1] - coordinates[0]))
                 * (value - lim[0])
-                / (lim[1] - lim[0]));
+                / (lim[1] - lim[0]);
     }
 
     /**

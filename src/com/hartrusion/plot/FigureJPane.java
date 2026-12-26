@@ -27,7 +27,6 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
-import java.awt.image.BufferedImage;
 import java.beans.BeanProperty;
 import java.util.ArrayList;
 import java.util.List;
@@ -226,8 +225,9 @@ public class FigureJPane extends JComponent implements Figure {
                     int y2 = Math.min(activeAxes.boxCoordinates[3],
                             Math.max(leftDragStart.y, e.getY()));
 
+                    // The rectangle is painted on top of the rendered image,
+                    // so the lines are not rendered while dragging.
                     selectionRect = new Rectangle(x1, y1, x2 - x1, y2 - y1);
-                    forcePaint = true;
                     repaint();
                     return;
                 }
@@ -333,8 +333,7 @@ public class FigureJPane extends JComponent implements Figure {
         if (renderer == null) {
             return true;
         }
-        BufferedImage img = renderer.getPlotImage();
-        if (img == null) {
+        if (!renderer.hasPlotImage()) {
             return true;
         }
 
@@ -439,7 +438,7 @@ public class FigureJPane extends JComponent implements Figure {
      * <p>
      * Flow:
      * <ol>
-     * <li>If forcePaint is set (interactive drag/zoom/pan), draw directly on
+     * <li>If forcePaint is set (interactive zoom/pan), draw directly on
      * the EDT for immediate feedback.</li>
      * <li>If a valid (non-deprecated) BufferedImage exists, use it. This is
      * extremely fast (just a drawImage call).</li>
@@ -474,13 +473,12 @@ public class FigureJPane extends JComponent implements Figure {
         }
 
         // --- CASE 1: Interactive action needs immediate EDT rendering ---
-        // When dragging the selection rectangle or panning, we need instant
-        // visual feedback, so we paint directly and bypass the buffered image.
+        // When zooming or panning, we need instant visual feedback, so we
+        // render directly and bypass the image of the render thread.
         if (forcePaint && renderer != null) {
             forcePaint = false;
             if (getWidth() > 0 && getHeight() > 0) {
-                g.drawImage(renderer.renderImage(getWidth(), getHeight()),
-                        0, 0, null);
+                renderer.paintInteractive(g, getWidth(), getHeight());
             }
 
             // After a direct paint (zoom/pan changed data), the buffered
@@ -490,18 +488,12 @@ public class FigureJPane extends JComponent implements Figure {
 
             // --- CASE 2: Threaded rendering with valid image → just blit ---
         } else if (renderer != null && !isDrawingDeprecated()) {
-            BufferedImage img = renderer.getPlotImage();
-            if (img != null) {
-                g.drawImage(img, 0, 0, null);
-            }
+            renderer.paintPlotImage(g);
 
             // --- CASE 3: No valid image → kick off background render, return ---
         } else if (renderer != null) {
             // Draw the old image if available (better than blank screen)
-            BufferedImage oldImg = renderer.getPlotImage();
-            if (oldImg != null) {
-                g.drawImage(oldImg, 0, 0, null);
-            }
+            renderer.paintPlotImage(g);
             // Submit render task. The thread will build the image and
             // call repaint() when done → next paintComponent hits CASE 2.
             renderer.requestRender();

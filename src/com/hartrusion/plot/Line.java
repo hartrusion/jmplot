@@ -30,6 +30,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.Stroke;
 
@@ -54,7 +55,14 @@ public class Line extends CoordinateObject {
     private boolean noYData;
 
     private Color lineColor = null;
-    private Stroke lineStroke = new BasicStroke(1F);
+
+    /**
+     * Stroke of the line. The corners are cut off, because the default stroke
+     * extends the sharp corners of a noisy signal to spikes, which are several
+     * pixels longer than the values of the data.
+     */
+    private Stroke lineStroke = new BasicStroke(1F,
+            BasicStroke.CAP_SQUARE, BasicStroke.JOIN_BEVEL);
 
     private float xMin, xMax, yMin, yMax;
 
@@ -91,6 +99,23 @@ public class Line extends CoordinateObject {
     // 0: Line can be drawn exactly on the box border line
     // -1: Line will be drawn 1 px over the box border line.
     private static int BOX_PADDING = 0;
+
+    /**
+     * Path builder of each thread that paints lines. The buffers of the
+     * builder are reused for all lines, and they are kept for each thread,
+     * because the render thread and the EDT can paint the same line at the
+     * same time while the user zooms.
+     */
+    private static final ThreadLocal<LinePathBuilder> PATH_BUILDER
+            = ThreadLocal.withInitial(LinePathBuilder::new);
+
+    /**
+     * True if the time of the signal runs along the y axis, which is the case
+     * in a ChartRecorder. It only decides about the direction in which dense
+     * points are combined, so that the line is also correct if it does not
+     * match the data.
+     */
+    private boolean timeOnYAxis = false;
 
     /**
      * Copies data to plot into the line object. Note that this will not set a
@@ -152,6 +177,16 @@ public class Line extends CoordinateObject {
         xAscending = false;
         xdata = x;
         ydata = y;
+    }
+
+    /**
+     * Sets the direction in which the time of the signal runs. Called from
+     * the axes when the line is added.
+     *
+     * @param timeOnYAxis true if the time runs along the y axis
+     */
+    void setTimeOnYAxis(boolean timeOnYAxis) {
+        this.timeOnYAxis = timeOnYAxis;
     }
 
     private void updateXAscendingProperty() {
@@ -309,20 +344,16 @@ public class Line extends CoordinateObject {
                 yaxis.getCoordinateLineStart()
                 - yaxis.getCoordinateLineEnd() - 2 * BOX_PADDING + 1);
         g.setClip(boxArea);
-        // Plot lines between xdata points
-        for (int idx = 0; idx < xdata.length - 1; idx++) {
-            if (!Float.isFinite(xdata[idx])
-                    || !Float.isFinite(xdata[idx + 1])
-                    || !Float.isFinite(ydata[idx])
-                    || !Float.isFinite(ydata[idx + 1])) {
-                // No lines between points if any value is NaN or Infinity
-                continue;
-            }
-            g.drawLine(xaxis.getCoordinateValue(xdata[idx]),
-                    yaxis.getCoordinateValue(ydata[idx]),
-                    xaxis.getCoordinateValue(xdata[idx + 1]),
-                    yaxis.getCoordinateValue(ydata[idx + 1]));
-        }
+        // The exact positions between the pixels are only used by the pure
+        // stroke control, whereas the default moves them to whole pixels.
+        Object previousStrokeControl
+                = g2.getRenderingHint(RenderingHints.KEY_STROKE_CONTROL);
+        g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
+                RenderingHints.VALUE_STROKE_PURE);
+        g2.draw(PATH_BUILDER.get().build(
+                xdata, ydata, xaxis, yaxis, timeOnYAxis));
+        g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
+                previousStrokeControl);
 
         if (marker != '\0') {
             Font previousFont = g.getFont();

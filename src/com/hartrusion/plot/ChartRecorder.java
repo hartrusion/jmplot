@@ -157,6 +157,16 @@ public class ChartRecorder extends AbstractAxes {
     }
 
     /**
+     * Adds the line like the parent class does and tells it that its time runs
+     * along the y axis, which the line has to know to combine dense points.
+     */
+    @Override
+    protected void addLine(Line l, XAxisRuler xRuler) {
+        super.addLine(l, xRuler);
+        l.setTimeOnYAxis(true);
+    }
+
+    /**
      * Returns the identity color of the x axis if there are several x axes,
      * and the color by the order of adding otherwise.
      */
