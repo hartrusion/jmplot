@@ -35,10 +35,10 @@ import java.awt.Graphics2D;
  */
 class Box extends AxisElementProperties {
 
-    private Color lineColor = AbstractAxes.THEME_LIGHT_BOX_LINE_COLOR;
+    private Color lineColor = Theme.LIGHT.getBoxLineColor();
 
     Box() {
-        color = AbstractAxes.THEME_LIGHT_BOX_BACKGROUND_COLOR;
+        color = Theme.LIGHT.getBoxBackgroundColor();
         stroke = new BasicStroke(1F);
     }
 

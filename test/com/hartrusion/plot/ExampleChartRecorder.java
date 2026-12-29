@@ -82,9 +82,7 @@ public class ExampleChartRecorder {
         figure.addLegend(legend);
 
         if (args.length > 0 && args[0].equals("dark")) {
-            recorder.setThemeDark();
-            legend.setThemeDark();
-            figure.setThemeDark();
+            figure.setTheme(Theme.DARK);
         }
     }
 

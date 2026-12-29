@@ -1,6 +1,5 @@
 package com.hartrusion.plot;
 
-import java.awt.Color;
 import java.awt.Graphics;
 
 /**
@@ -8,13 +7,6 @@ import java.awt.Graphics;
  * side. The line can be added to the a
  */
 public class YYAxes extends Axes {
-
-    /**
-     * Color of the primary (left) y axis ruler, which matches the default
-     * color of the first line so that the line can be related to its axis.
-     * This color is kept regardless of the applied theme.
-     */
-    private static final Color PRIMARY_Y_AXIS_COLOR = new Color(0, 0, 255);
 
     private final YAxisRuler secondaryYaxis = new YAxisRuler();
 
@@ -31,8 +23,7 @@ public class YYAxes extends Axes {
         // by a subclass whose fields are not initialized yet at this point.
         System.arraycopy(DEFAULT_POSITION, 0, position, 0, position.length);
         secondaryYaxis.setLocation("right");
-        secondaryYaxis.setColor(new Color(0, 127, 0));
-        yaxis.setColor(PRIMARY_Y_AXIS_COLOR);
+        updateYAxesColors();
     }
 
     /**
@@ -50,8 +41,9 @@ public class YYAxes extends Axes {
             // Mostly the same as the super method but line gets assigned with
             // the secondary y-axis.
             lines.add(l);
-            if (l.getLineColor() == null) {
-                l.setLineColor(new Color(0, 127, 0));
+            l.setTheme(theme);
+            if (l.getSeriesIndex() == 0) {
+                l.setSeriesIndex(axes);
             }
             l.initComponent(xaxis, secondaryYaxis);
             VisualizeData.setCurrentAxes(this);
@@ -92,32 +84,18 @@ public class YYAxes extends Axes {
     }
 
     /**
-     * Applies the dark theme like the parent class does, but restores the
-     * color of the primary y axis afterwards because the y axis rulers of this
-     * axes are colored to identify their assigned lines. The secondary y axis
-     * is not touched by the parent class and keeps its color as well.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
+     * Applies the theme like the parent class does and colors the y axes
+     * afterwards, because they identify their lines by color.
      */
     @Override
-    public void setThemeDark() {
-        super.setThemeDark();
-        yaxis.setColor(PRIMARY_Y_AXIS_COLOR);
+    public void setTheme(Theme theme) {
+        super.setTheme(theme);
+        updateYAxesColors();
     }
 
-    /**
-     * Applies the light theme like the parent class does, but restores the
-     * color of the primary y axis afterwards for the same reason as described
-     * in setThemeDark.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
-     */
-    @Override
-    public void setThemeLight() {
-        super.setThemeLight();
-        yaxis.setColor(PRIMARY_Y_AXIS_COLOR);
+    private void updateYAxesColors() {
+        yaxis.setColor(theme.getAxisColor(1));
+        secondaryYaxis.setColor(theme.getAxisColor(2));
     }
 
     @Override

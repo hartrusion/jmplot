@@ -159,7 +159,7 @@ abstract class AxisRuler extends AxisElementProperties {
     protected String label;
 
     AxisRuler() {
-        color = AbstractAxes.THEME_LIGHT_AXIS_RULER_COLOR;
+        color = Theme.LIGHT.getRulerColor();
         stroke = new BasicStroke(1F);
 
         // Construct the default axis from 0 to 10. This is moved here

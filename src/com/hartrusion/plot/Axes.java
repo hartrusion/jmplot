@@ -210,11 +210,7 @@ public class Axes extends AbstractAxes {
         }
         XCursor c = new XCursor();
         c.initComponent(xaxis, yaxis);
-        if (themeDark) {
-            c.setThemeDark();
-        } else {
-            c.setThemeLight();
-        }
+        c.setTheme(theme);
         c.setX(x);
         xCursors.add(c);
         return true;
@@ -365,34 +361,14 @@ public class Axes extends AbstractAxes {
     }
 
     /**
-     * Applies the dark theme like the parent class does and additionally
-     * passes it on to the x cursors.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.6
+     * Applies the theme like the parent class does and additionally passes it
+     * on to the x cursors.
      */
     @Override
-    public void setThemeDark() {
-        super.setThemeDark();
+    public void setTheme(Theme theme) {
+        super.setTheme(theme);
         for (XCursor c : xCursors) {
-            c.setThemeDark();
+            c.setTheme(theme);
         }
-        xCursorDeltaBox.setThemeDark();
-    }
-
-    /**
-     * Applies the light theme like the parent class does and additionally
-     * passes it on to the x cursors.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.6
-     */
-    @Override
-    public void setThemeLight() {
-        super.setThemeLight();
-        for (XCursor c : xCursors) {
-            c.setThemeLight();
-        }
-        xCursorDeltaBox.setThemeLight();
-    }
-}
+        xCursorDeltaBox.setTheme(theme);
+    }}

@@ -23,7 +23,6 @@
  */
 package com.hartrusion.plot;
 
-import java.awt.Color;
 import java.awt.Graphics;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +74,7 @@ public class MYAxes extends YYAxes {
         // at least one additional axes will be added when creating the
         // instance, more will be added later if needed.
         YAxisRuler thirdAxis = new YAxisRuler();
-        thirdAxis.setColor(new Color(255, 0, 0));
+        thirdAxis.setColor(theme.getAxisColor(3));
         myaxes.add(thirdAxis);
     }
 
@@ -89,18 +88,7 @@ public class MYAxes extends YYAxes {
         if (target > myaxes.size() + 2) {
             for (int idx = myaxes.size(); idx <= target - 3; idx++) {
                 YAxisRuler addAxes = new YAxisRuler();
-                // assign default colors
-                switch (idx) {
-                    case 1: // 4th axes (3rd on the left) dark yellow
-                        addAxes.setColor(new Color(128, 128, 0));
-                        break;
-                    case 2: // 5th axes, violet
-                        addAxes.setColor(new Color(128, 0, 128));
-                        break;
-                    default: // no identity color, use the theme color
-                        addAxes.setColor(xaxis.getColor());
-                        break;
-                }
+                addAxes.setColor(theme.getAxisColor(idx + 3));
                 myaxes.add(addAxes);
             }
         }
@@ -115,20 +103,9 @@ public class MYAxes extends YYAxes {
         // Check if the axes nr does exist, if not, create all of them
         checkAndCreateAxes(target);
         lines.add(l);
-        if (l.getLineColor() == null) {
-            switch (target) {
-                case 3:
-                    l.setLineColor(new Color(255, 0, 0));
-                    break;
-                case 4: // 4th axes (3rd on the left) dark yellow
-                    l.setLineColor(new Color(128, 128, 0));
-                    break;
-                case 5: // 5th axes, violet
-                    l.setLineColor(new Color(128, 0, 128));
-                    break;
-                default:
-                    break;
-            }
+        l.setTheme(theme);
+        if (l.getSeriesIndex() == 0) {
+            l.setSeriesIndex(target);
         }
         l.initComponent(xaxis, myaxes.get(target - 3));
         VisualizeData.setCurrentAxes(this);
@@ -156,44 +133,14 @@ public class MYAxes extends YYAxes {
     }
 
     /**
-     * Applies the dark theme like the parent class does and additionally
-     * updates the additional y axes which have no identity color assigned.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
+     * Applies the theme like the parent class does and additionally colors the
+     * additional y axes with it.
      */
     @Override
-    public void setThemeDark() {
-        super.setThemeDark();
-        updateNeutralAxesColor();
-    }
-
-    /**
-     * Applies the light theme like the parent class does and additionally
-     * updates the additional y axes which have no identity color assigned.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
-     */
-    @Override
-    public void setThemeLight() {
-        super.setThemeLight();
-        updateNeutralAxesColor();
-    }
-
-    /**
-     * Sets the color of all additional y axes beyond the fifth axis to the
-     * color of the x axis. Only the third to fifth axes have a fixed identity
-     * color that matches their lines, whereas all further axes are drawn in
-     * the neutral ruler color of the current theme. The x axis is used as the
-     * reference because it always holds the ruler color of the applied theme.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
-     */
-    private void updateNeutralAxesColor() {
-        for (int idx = 3; idx < myaxes.size(); idx++) {
-            myaxes.get(idx).setColor(xaxis.getColor());
+    public void setTheme(Theme theme) {
+        super.setTheme(theme);
+        for (int idx = 0; idx < myaxes.size(); idx++) {
+            myaxes.get(idx).setColor(theme.getAxisColor(idx + 3));
         }
     }
 

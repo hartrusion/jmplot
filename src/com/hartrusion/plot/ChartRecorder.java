@@ -23,7 +23,6 @@
  */
 package com.hartrusion.plot;
 
-import java.awt.Color;
 import java.awt.Graphics;
 import java.util.ArrayList;
 import java.util.List;
@@ -123,30 +122,26 @@ public class ChartRecorder extends AbstractAxes {
     /**
      * Colors all x axes with their identity color, whereas a single x axis
      * and the axes beyond the available identity colors get the ruler color of
-     * the theme. The y axis is used as the reference for that color, because
-     * it never has an identity color in this class.
+     * the theme.
      */
     private void updateXAxesColors() {
         if (additionalXAxes.isEmpty()) {
-            xaxis.setColor(yaxis.getColor());
+            xaxis.setColor(theme.getRulerColor());
             return;
         }
-        xaxis.setColor(getDefaultLineColor(0));
+        xaxis.setColor(theme.getAxisColor(1));
         for (int idx = 0; idx < additionalXAxes.size(); idx++) {
-            Color color = getDefaultLineColor(idx + 1);
-            if (color == null) {
-                color = yaxis.getColor();
-            }
-            additionalXAxes.get(idx).setColor(color);
+            additionalXAxes.get(idx).setColor(theme.getAxisColor(idx + 2));
         }
     }
 
     /**
      * Adds a line object to the specified x axis. As with the other axes
      * systems, the line replaces all lines of all axes if hold is off, so that
-     * hold has to be switched on to display more than one line. A line for the
-     * sixth or a further x axis should have a color set, because no identity
-     * color exists for these axes and the line is drawn in blue otherwise.
+     * hold has to be switched on to display more than one line. A line for an
+     * x axis beyond the color order of the theme should have a color set,
+     * because no identity color exists for these axes and the line would get
+     * the color of another axis otherwise.
      *
      * @param target axis number, with 1 being the x axis directly on the box
      * and 2 and more being the x axes above it
@@ -167,16 +162,17 @@ public class ChartRecorder extends AbstractAxes {
     }
 
     /**
-     * Returns the identity color of the x axis if there are several x axes,
-     * and the color by the order of adding otherwise.
+     * Returns the number of the x axis if there are several x axes, so that the
+     * line gets the color of its axis, and numbers the lines in the order of
+     * adding otherwise.
      */
     @Override
-    protected Color getNewLineColor(XAxisRuler xRuler) {
+    protected int getNewSeriesIndex(XAxisRuler xRuler) {
         if (additionalXAxes.isEmpty()) {
-            return super.getNewLineColor(xRuler);
+            return super.getNewSeriesIndex(xRuler);
         }
         // The index is -1 for the first x axis, which is not in the list.
-        return getDefaultLineColor(additionalXAxes.indexOf(xRuler) + 1);
+        return additionalXAxes.indexOf(xRuler) + 2;
     }
 
     /**
@@ -231,22 +227,12 @@ public class ChartRecorder extends AbstractAxes {
     }
 
     /**
-     * Applies the dark theme like the parent class does, but restores the
-     * identity colors of the x axes afterwards.
+     * Applies the theme like the parent class does and colors the x axes
+     * afterwards, because they identify their lines by color.
      */
     @Override
-    public void setThemeDark() {
-        super.setThemeDark();
-        updateXAxesColors();
-    }
-
-    /**
-     * Applies the light theme like the parent class does, but restores the
-     * identity colors of the x axes afterwards.
-     */
-    @Override
-    public void setThemeLight() {
-        super.setThemeLight();
+    public void setTheme(Theme theme) {
+        super.setTheme(theme);
         updateXAxesColors();
     }
 

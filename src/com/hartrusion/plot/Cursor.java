@@ -23,7 +23,6 @@
  */
 package com.hartrusion.plot;
 
-import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.awt.Shape;
@@ -39,23 +38,9 @@ import java.awt.Shape;
 public class Cursor extends CoordinateObject {
 
     /**
-     * Color of the crosshair in the light theme, which is also the default
-     * color of the cursor.
+     * Theme which provides the colors for drawing.
      */
-    public static final Color THEME_LIGHT_COLOR = Color.BLACK;
-
-    /**
-     * Color of the crosshair in the dark theme, which is the inverted color of
-     * the light theme so that the cursor stays visible on the black box
-     * background of the dark axes theme.
-     */
-    public static final Color THEME_DARK_COLOR = Color.WHITE;
-
-    /**
-     * Color of the crosshair which is used for drawing. It is changed by the
-     * theme methods.
-     */
-    private Color color = THEME_LIGHT_COLOR;
+    private Theme theme = Theme.LIGHT;
 
     private float x;
     private float y;
@@ -91,28 +76,12 @@ public class Cursor extends CoordinateObject {
     }
 
     /**
-     * Applies the dark theme to this cursor, which draws the crosshair in
-     * white instead of black. The change becomes visible with the next
-     * rendering of the figure.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
+     * Sets the theme of this cursor. Called from the axes, which passes its own
+     * theme on to all of its cursors.
      */
-    public void setThemeDark() {
-        color = THEME_DARK_COLOR;
-        valueBox.setThemeDark();
-    }
-
-    /**
-     * Applies the light theme to this cursor, which restores the default black
-     * crosshair color. This is used to revert a previously applied dark theme.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
-     */
-    public void setThemeLight() {
-        color = THEME_LIGHT_COLOR;
-        valueBox.setThemeLight();
+    void setTheme(Theme theme) {
+        this.theme = theme;
+        valueBox.setTheme(theme);
     }
 
     /**
@@ -161,7 +130,7 @@ public class Cursor extends CoordinateObject {
         g.setClip(boxArea);
 
         // Draw a crosshair styled cursor - so far the only option
-        g.setColor(color);
+        g.setColor(theme.getCursorColor());
 
         int xMiddle = xaxis.getCoordinateValue(x);
         int yMiddle = yaxis.getCoordinateValue(y);

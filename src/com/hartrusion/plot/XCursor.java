@@ -88,10 +88,9 @@ public class XCursor extends CoordinateObject {
     private float x;
 
     /**
-     * Color of the cursor line and the handle, which is changed by the theme
-     * methods and uses the colors of the crosshair cursor.
+     * Theme which provides the colors for drawing.
      */
-    private Color color = Cursor.THEME_LIGHT_COLOR;
+    private Theme theme = Theme.LIGHT;
 
     private final ValueBox valueBox = new ValueBox();
 
@@ -103,14 +102,13 @@ public class XCursor extends CoordinateObject {
         this.x = x;
     }
 
-    public void setThemeDark() {
-        color = Cursor.THEME_DARK_COLOR;
-        valueBox.setThemeDark();
-    }
-
-    public void setThemeLight() {
-        color = Cursor.THEME_LIGHT_COLOR;
-        valueBox.setThemeLight();
+    /**
+     * Sets the theme of this cursor. Called from the axes, which passes its own
+     * theme on to all of its x cursors.
+     */
+    void setTheme(Theme theme) {
+        this.theme = theme;
+        valueBox.setTheme(theme);
     }
 
     /**
@@ -176,7 +174,7 @@ public class XCursor extends CoordinateObject {
         Shape previousClip = g.getClip();
         g.setClip(boxArea);
 
-        g.setColor(color);
+        g.setColor(theme.getCursorColor());
         g.drawLine(pixelX, top, pixelX, bottom);
         g.fillPolygon(
                 new int[]{pixelX - HANDLE_WIDTH / 2,
@@ -220,11 +218,7 @@ public class XCursor extends CoordinateObject {
         YAxisRuler lineYAxis = l.getYAxis();
         int px = xaxis.getCoordinateValue(l.getXValue(index));
         int py = lineYAxis.getCoordinateValue(yValue);
-        Color lineColor = l.getLineColor();
-        if (lineColor == null) {
-            lineColor = Color.BLUE;
-        }
-        g.setColor(lineColor);
+        g.setColor(l.getLineColor());
         if (l.getMarker() != '\0') {
             new MarkerGlyph(l.getMarker(), l.getMarkerSize(),
                     ((Graphics2D) g).getFontRenderContext()).draw(g, px, py);

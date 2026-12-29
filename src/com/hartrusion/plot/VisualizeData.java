@@ -494,42 +494,33 @@ public final class VisualizeData {
     }
 
     /**
-     * Applies a color theme to the current axes. Has to be used as
-     * theme("dark") or theme("light"), similar to the hold command. The dark
-     * theme draws a black box background with light gray axis rulers, whereas
-     * the light theme restores the default colors. The current figure and its
-     * legend are themed as well. Since only already existing objects are
-     * themed, the legend command has to be used before this command.
-     * <p>
-     * LLM code generated with Claude Opus 5.5
+     * Applies one of the provided themes to the current figure. Has to be used
+     * as theme("dark") or theme("light"), which is also possible in matlab.
      *
-     * @param theme "dark" or "light"
+     * @param name "dark" or "light"
      */
-    public static void theme(String theme) {
-        if (currentAxes == null) {
-            return;
+    public static void theme(String name) {
+        if (name.equals("dark")) {
+            theme(Theme.DARK);
+        } else if (name.equals("light")) {
+            theme(Theme.LIGHT);
         }
-        if (theme.equals("dark")) {
-            currentAxes.setThemeDark();
-        } else if (theme.equals("light")) {
-            currentAxes.setThemeLight();
+    }
+
+    /**
+     * Applies any theme to the current figure with all of its axes and legends,
+     * which includes those that are added later.
+     *
+     * @param theme theme to apply
+     */
+    public static void theme(Theme theme) {
+        // The current axes does not have to be part of the current figure, for
+        // example if it belongs to a GUI which only uses the axes classes.
+        if (currentAxes != null) {
+            currentAxes.setTheme(theme);
         }
-        if (currentFigure == null) {
-            return;
-        }
-        if (theme.equals("dark")) {
-            currentFigure.setThemeDark();
-        } else if (theme.equals("light")) {
-            currentFigure.setThemeLight();
-        }
-        Legend legend = currentFigure.getLastLegend();
-        if (legend == null) {
-            return;
-        }
-        if (theme.equals("dark")) {
-            legend.setThemeDark();
-        } else if (theme.equals("light")) {
-            legend.setThemeLight();
+        if (currentFigure != null) {
+            currentFigure.setTheme(theme);
         }
     }
 }

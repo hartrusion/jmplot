@@ -54,7 +54,22 @@ public class Line extends CoordinateObject {
     private boolean noXData;
     private boolean noYData;
 
+    /**
+     * Color which was set with setLineColor, or null if the line gets its color
+     * from the theme.
+     */
     private Color lineColor = null;
+
+    /**
+     * Number of the line color in the color order of the theme, beginning with
+     * 1. The value 0 means that no axes has assigned a number yet.
+     */
+    private int seriesIndex = 0;
+
+    /**
+     * Theme which provides the color for the series index.
+     */
+    private Theme theme = Theme.LIGHT;
 
     /**
      * Stroke of the line. The corners are cut off, because the default stroke
@@ -323,11 +338,8 @@ public class Line extends CoordinateObject {
      */
     public void paintContent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g;
-        if (lineColor == null) {
-            lineColor = Color.BLUE; // assign default if its still not done
-        }
         Color previousColor = g.getColor();
-        g.setColor(lineColor);
+        g.setColor(getLineColor());
         g2.setStroke(lineStroke);
 
         // Set clipping area to only draw inside the axes box area
@@ -458,17 +470,53 @@ public class Line extends CoordinateObject {
     }
 
     /**
-     * Get the current color for this line object. Can return null if the color
-     * is not yet set, which is default for new created line objects.
+     * Returns the color with which this line is drawn. This is the color which
+     * was set with setLineColor, or otherwise the color of the theme for the
+     * series index. A line without series index is drawn in the first color.
      *
-     * @return Color or null if undefined.
+     * @return color of the line, never null
      */
     public Color getLineColor() {
-        return lineColor;
+        if (lineColor != null) {
+            return lineColor;
+        }
+        return theme.getLineColor(Math.max(1, seriesIndex));
     }
 
+    /**
+     * Sets a fixed color, which is kept when the theme is changed.
+     *
+     * @param lineColor color of the line, or null to use the theme again
+     */
     public void setLineColor(Color lineColor) {
         this.lineColor = lineColor;
+    }
+
+    public int getSeriesIndex() {
+        return seriesIndex;
+    }
+
+    /**
+     * Selects the color of this line by its number in the color order of the
+     * theme, so that the line changes its color together with the theme. An
+     * axes assigns the number by itself when a line without number is added. A
+     * color which was set with setLineColor has priority.
+     *
+     * @param seriesIndex number of the color, beginning with 1
+     */
+    public void setSeriesIndex(int seriesIndex) {
+        if (seriesIndex < 1) {
+            throw new IllegalArgumentException("Series index must be >= 1");
+        }
+        this.seriesIndex = seriesIndex;
+    }
+
+    /**
+     * Sets the theme of this line. Called from the axes, which passes its own
+     * theme on to all of its lines.
+     */
+    void setTheme(Theme theme) {
+        this.theme = theme;
     }
 
     /**
@@ -617,8 +665,7 @@ public class Line extends CoordinateObject {
 
         Font previousFont = g.getFont();
 
-        Color color = (lineColor != null) ? lineColor : Color.BLUE;
-        g.setColor(color);
+        g.setColor(getLineColor());
         g2.setStroke(lineStroke);
 
         // Draw the exemplary line from left to right

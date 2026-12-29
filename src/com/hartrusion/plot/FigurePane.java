@@ -53,9 +53,17 @@ public class FigurePane extends Panel implements Figure {
      */
     private SubPlot subPlot;
 
+    /**
+     * Theme of the figure, or null as long as none was applied.
+     */
+    private Theme theme = null;
+
     @Override
     public void addAxes(AbstractAxes a) {
         axes.add(a);
+        if (theme != null) {
+            a.setTheme(theme);
+        }
     }
 
     @Override
@@ -69,11 +77,27 @@ public class FigurePane extends Panel implements Figure {
     @Override
     public void addSubPlot(SubPlot sp) {
         subPlot = sp;
+        if (theme != null) {
+            subPlot.getAxesIterator().forEachRemaining(a -> a.setTheme(theme));
+        }
     }
 
     @Override
     public SubPlot getSubPlot() {
         return subPlot;
+    }
+
+    @Override
+    public void setTheme(Theme theme) {
+        this.theme = theme;
+        setBackground(theme.getFigureBackgroundColor());
+        for (AbstractAxes a : axes) {
+            a.setTheme(theme);
+        }
+        if (subPlot != null) {
+            subPlot.getAxesIterator().forEachRemaining(a -> a.setTheme(theme));
+        }
+        repaint();
     }
 
     @Override
@@ -85,6 +109,7 @@ public class FigurePane extends Panel implements Figure {
     @Override
     public void paint(Graphics g) {
         super.paint(g);
+        g.setFont(AbstractAxes.getFigureFont());
         for (AbstractAxes a : axes) {
             a.paintContent(
                     g, (float) getWidth() - 1, (float) getHeight() - 1);
@@ -107,7 +132,7 @@ public class FigurePane extends Panel implements Figure {
     @Override
     public Legend getLastLegend() {
         // This figure does not hold legends yet, so there is never a last
-        // legend. Returning null allows theme commands to skip the legend.
+        // legend. Returning null allows callers to skip the legend.
         return null;
     }
 }

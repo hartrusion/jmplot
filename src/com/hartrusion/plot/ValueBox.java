@@ -34,8 +34,7 @@ import java.awt.Rectangle;
  * tooltip.
  * <p>
  * The box uses the background, border and text colors of the legend, so that
- * cursor values and legend look alike and both follow the light and dark
- * theme. Each cursor owns its own value box, because the theme is applied to
+ * cursor values and legend look alike in every theme. Each cursor owns its own value box, because the theme is applied to
  * the cursors one by one, and the axes owns one more for the delta x of two
  * x cursors.
  *
@@ -48,20 +47,13 @@ final class ValueBox {
      */
     static final int PADDING = 2;
 
-    private Color backgroundColor = Legend.THEME_LIGHT_BACKGROUND_COLOR;
-    private Color borderColor = Legend.THEME_LIGHT_BORDER_COLOR;
-    private Color textColor = Legend.THEME_LIGHT_TEXT_COLOR;
+    /**
+     * Theme which provides the colors for drawing.
+     */
+    private Theme theme = Theme.LIGHT;
 
-    void setThemeDark() {
-        backgroundColor = Legend.THEME_DARK_BACKGROUND_COLOR;
-        borderColor = Legend.THEME_DARK_BORDER_COLOR;
-        textColor = Legend.THEME_DARK_TEXT_COLOR;
-    }
-
-    void setThemeLight() {
-        backgroundColor = Legend.THEME_LIGHT_BACKGROUND_COLOR;
-        borderColor = Legend.THEME_LIGHT_BORDER_COLOR;
-        textColor = Legend.THEME_LIGHT_TEXT_COLOR;
+    void setTheme(Theme theme) {
+        this.theme = theme;
     }
 
     /**
@@ -86,11 +78,11 @@ final class ValueBox {
         Color previousColor = g.getColor();
         FontMetrics fm = g.getFontMetrics();
         Dimension size = getSize(g, text);
-        g.setColor(backgroundColor);
+        g.setColor(theme.getLegendBackgroundColor());
         g.fillRect(x, y, size.width, size.height);
-        g.setColor(borderColor);
+        g.setColor(theme.getLegendBorderColor());
         g.drawRect(x, y, size.width, size.height);
-        g.setColor(textColor);
+        g.setColor(theme.getLegendTextColor());
         g.drawString(text, x + PADDING, y + PADDING + fm.getAscent());
         g.setColor(previousColor);
     }

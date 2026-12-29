@@ -68,6 +68,11 @@ public class FigureJPane extends JComponent implements Figure {
      */
     private ChartMatrix chartMatrix;
 
+    /**
+     * Theme of the figure, or null as long as none was applied.
+     */
+    private Theme theme = null;
+
     private int yRulers = 1;
 
     private int[] subplotLayout = {0, 0};
@@ -101,17 +106,6 @@ public class FigureJPane extends JComponent implements Figure {
     private boolean threadedRendering = false;
 
     private boolean forcePaint = false;
-
-    /**
-     * Font of all texts of the figure, which are the tick labels, the axis
-     * labels, the legends and the value boxes of the cursors. It is set
-     * explicitly on every graphics object, because the graphics of an image
-     * start with Dialog 12, whereas the graphics of the EDT start with the
-     * font of the look and feel, for example Tahoma 11 with the Windows look
-     * and feel, so that the texts would change their size depending on where
-     * they were painted.
-     */
-    static final Font FIGURE_FONT = new Font(Font.DIALOG, Font.PLAIN, 12);
 
     public FigureJPane() {
         axes.add(new Axes()); // construct the default axes
@@ -372,6 +366,9 @@ public class FigureJPane extends JComponent implements Figure {
     @Override
     public void addAxes(AbstractAxes a) {
         axes.add(a);
+        if (theme != null) {
+            a.setTheme(theme);
+        }
     }
 
     @Override
@@ -385,6 +382,9 @@ public class FigureJPane extends JComponent implements Figure {
     @Override
     public void addLegend(Legend l) {
         legends.add(l);
+        if (theme != null) {
+            l.setTheme(theme);
+        }
     }
 
     @Override
@@ -398,6 +398,9 @@ public class FigureJPane extends JComponent implements Figure {
     @Override
     public void addSubPlot(SubPlot sp) {
         subPlot = sp;
+        if (theme != null) {
+            subPlot.getAxesIterator().forEachRemaining(a -> a.setTheme(theme));
+        }
     }
 
     @Override
@@ -414,6 +417,10 @@ public class FigureJPane extends JComponent implements Figure {
      */
     public void addChartMatrix(ChartMatrix cm) {
         chartMatrix = cm;
+        if (theme != null) {
+            chartMatrix.getAxesIterator().forEachRemaining(
+                    a -> a.setTheme(theme));
+        }
     }
 
     /**
@@ -423,6 +430,19 @@ public class FigureJPane extends JComponent implements Figure {
      */
     public ChartMatrix getChartMatrix() {
         return chartMatrix;
+    }
+
+    @Override
+    public void setTheme(Theme theme) {
+        this.theme = theme;
+        setBackground(theme.getFigureBackgroundColor());
+        for (AbstractAxes a : getAllAxes()) {
+            a.setTheme(theme);
+        }
+        for (Legend l : legends) {
+            l.setTheme(theme);
+        }
+        repaint();
     }
 
     @Override
@@ -461,7 +481,7 @@ public class FigureJPane extends JComponent implements Figure {
         super.paintComponent(g);
 
         // A JComponent without UI delegate never paints its own background,
-        // so an explicitly set background (for example by setThemeDark) is
+        // so an explicitly set background (for example by setTheme) is
         // filled here. Without an explicit background, the component stays
         // transparent and shows the background of its parent container. The
         // threaded rendering image is transparent outside of the axes, so
@@ -547,7 +567,7 @@ public class FigureJPane extends JComponent implements Figure {
                 RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                 RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g2.setFont(FIGURE_FONT);
+        g2.setFont(AbstractAxes.getFigureFont());
     }
 
     /**
@@ -579,13 +599,13 @@ public class FigureJPane extends JComponent implements Figure {
                 case 0:
                     break; // nothing and no default
                 case 1:
-                    axes.add(new Axes());
+                    addAxes(new Axes());
                     break;
                 case 2:
-                    axes.add(new YYAxes());
+                    addAxes(new YYAxes());
                     break;
                 default:
-                    axes.add(new MYAxes());
+                    addAxes(new MYAxes());
                     break;
             }
             this.yRulers = yRulers;

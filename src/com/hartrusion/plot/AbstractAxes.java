@@ -24,7 +24,7 @@
 package com.hartrusion.plot;
 
 import java.awt.BasicStroke;
-import java.awt.Color;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
@@ -57,55 +57,12 @@ import java.util.List;
 public abstract class AbstractAxes {
 
     /**
-     * Background color of the box in the light theme, which is also the
-     * default background color of the box.
+     * Size of the font in points with which all texts of all figures are drawn,
+     * which are the tick labels, the axis labels, the text objects, the legends
+     * and the value boxes of the cursors. A changed value becomes visible with
+     * the next rendering of a figure.
      */
-    public static final Color THEME_LIGHT_BOX_BACKGROUND_COLOR = Color.WHITE;
-
-    /**
-     * Frame line color of the box in the light theme, which is also the
-     * default frame line color of the box.
-     */
-    public static final Color THEME_LIGHT_BOX_LINE_COLOR = Color.LIGHT_GRAY;
-
-    /**
-     * Color of the axis rulers, which includes the ruler lines, ticks, tick
-     * labels and axis labels, in the light theme. This is also the default
-     * color of the axis rulers.
-     */
-    public static final Color THEME_LIGHT_AXIS_RULER_COLOR = Color.BLACK;
-
-    /**
-     * Background color of the box in the dark theme.
-     */
-    public static final Color THEME_DARK_BOX_BACKGROUND_COLOR = Color.BLACK;
-
-    /**
-     * Frame line color of the box in the dark theme, which is the dark gray
-     * (128, 128, 128) of the classic 16 color palette so that the frame stays
-     * visible but less prominent than the axis rulers.
-     */
-    public static final Color THEME_DARK_BOX_LINE_COLOR
-            = new Color(128, 128, 128);
-
-    /**
-     * Color of the grid lines in the light theme, which is also the default
-     * color of the grid lines.
-     */
-    public static final Color THEME_LIGHT_GRID_COLOR = Color.LIGHT_GRAY;
-
-    /**
-     * Color of the grid lines in the dark theme, which is a dark gray that is
-     * less prominent than the frame line of the box.
-     */
-    public static final Color THEME_DARK_GRID_COLOR = new Color(64, 64, 64);
-
-    /**
-     * Color of the axis rulers in the dark theme, which is the light gray
-     * (192, 192, 192) of the classic 16 color palette to keep the retro look.
-     */
-    public static final Color THEME_DARK_AXIS_RULER_COLOR
-            = new Color(192, 192, 192);
+    public static int fontSize = 11;
 
     /**
      * Contains double values between 0 and 1 which describe the lower left
@@ -164,17 +121,17 @@ public abstract class AbstractAxes {
     protected boolean grid = false;
 
     /**
-     * Color of the grid lines, which is changed by the themes.
+     * Theme of this axes. It is also passed on to lines, cursors and texts
+     * which are added after the theme was set, since cursors are usually
+     * created on demand by setCursor and texts can be added at any time.
      */
-    private Color gridColor = THEME_LIGHT_GRID_COLOR;
+    protected Theme theme = Theme.LIGHT;
 
     /**
-     * True if the dark theme was applied to this axes. It is used to apply the
-     * same theme to cursors and texts which are added after the theme was set,
-     * since cursors are usually created on demand by setCursor and texts can
-     * be added at any time.
+     * True if the theme was changed after the last painting began, which makes
+     * a new rendering necessary.
      */
-    protected boolean themeDark = false;
+    private volatile boolean themeModified = false;
 
     /**
      * Behaviour of this axes on a click with the left mouse button, which is
@@ -190,19 +147,6 @@ public abstract class AbstractAxes {
      * clicked.
      */
     private Cursor pointCursor;
-
-    /**
-     * Colors which are assigned to lines without a defined color, in the
-     * order in which the lines are added. Extensions with several axes of the
-     * same direction also use them as identity colors of these axes.
-     */
-    private static final Color[] DEFAULT_LINE_COLORS = {
-        Color.BLUE,
-        new Color(0, 127, 0), // dark green
-        Color.RED,
-        new Color(128, 128, 0), // dark yellow
-        new Color(128, 0, 128) // violet
-    };
 
     /**
      * Adds a line object to the primary x and y axis. Depending if hold is on
@@ -230,9 +174,9 @@ public abstract class AbstractAxes {
             clearInteractiveCursors();
         }
         lines.add(l);
-        // Auto-Assign line colors when adding if no line color is defined yet
-        if (l.getLineColor() == null) {
-            l.setLineColor(getNewLineColor(xRuler));
+        l.setTheme(theme);
+        if (l.getSeriesIndex() == 0) {
+            l.setSeriesIndex(getNewSeriesIndex(xRuler));
         }
         l.initComponent(xRuler, yaxis);
         if (!hold) { // trigger autoscale
@@ -244,29 +188,15 @@ public abstract class AbstractAxes {
     }
 
     /**
-     * Returns the color for a line that was just added to the lines list and
-     * has no color yet. This class tells the lines apart by assigning the
-     * default colors in the order of adding.
+     * Returns the series index for a line that was just added to the lines list
+     * and has none yet. This class tells the lines apart by numbering them in
+     * the order of adding.
      *
      * @param xRuler x axis ruler to which the line is assigned
-     * @return color, or null to leave the color undefined
+     * @return series index, beginning with 1
      */
-    protected Color getNewLineColor(XAxisRuler xRuler) {
-        return getDefaultLineColor(lines.size() - 1);
-    }
-
-    /**
-     * Returns the default color of a line or of an axis that identifies its
-     * lines by color.
-     *
-     * @param index index of the line or the axis, beginning with 0
-     * @return color, or null if no default color is defined for the index
-     */
-    protected static Color getDefaultLineColor(int index) {
-        if (index >= DEFAULT_LINE_COLORS.length) {
-            return null;
-        }
-        return DEFAULT_LINE_COLORS[index];
+    protected int getNewSeriesIndex(XAxisRuler xRuler) {
+        return lines.size();
     }
 
     /**
@@ -280,11 +210,7 @@ public abstract class AbstractAxes {
         }
         texts.add(t);
         t.initComponent(xaxis, yaxis);
-        if (themeDark) {
-            t.setThemeDark();
-        } else {
-            t.setThemeLight();
-        }
+        t.setTheme(theme);
     }
 
     /**
@@ -315,11 +241,7 @@ public abstract class AbstractAxes {
     public void addCursor(Cursor c) {
         cursors.add(c);
         c.initComponent(xaxis, yaxis);
-        if (themeDark) {
-            c.setThemeDark();
-        } else {
-            c.setThemeLight();
-        }
+        c.setTheme(theme);
     }
 
     /**
@@ -490,11 +412,7 @@ public abstract class AbstractAxes {
         if (pointCursor == null) {
             pointCursor = new Cursor();
             pointCursor.setValueLabelVisible(true);
-            if (themeDark) {
-                pointCursor.setThemeDark();
-            } else {
-                pointCursor.setThemeLight();
-            }
+            pointCursor.setTheme(theme);
         }
         pointCursor.initComponent(nearestLine.getXAxis(),
                 nearestLine.getYAxis());
@@ -522,12 +440,15 @@ public abstract class AbstractAxes {
     /**
      * Checks if the drawing of this axes or any of its contained elements
      * (lines, cursors) is deprecated and needs to be redrawn. This can be: Box
-     * coordinates changed (component resized) or any line reports
-     * isDrawingDeprecated().
+     * coordinates changed (component resized), the theme was changed or any line
+     * reports isDrawingDeprecated().
      *
      * @return true if a redraw is needed
      */
     public boolean isDrawingDeprecated() {
+        if (themeModified) {
+            return true;
+        }
         // Check if box coordinates changed (resize)
         if (!java.util.Arrays.equals(boxCoordinates, oldBoxCoordinates)) {
             return true;
@@ -560,6 +481,7 @@ public abstract class AbstractAxes {
         // Remember the state of the rulers before any of them is read, so
         // that a change during this painting requests the next one.
         markRulersPainted();
+        themeModified = false; // for the same reason
         // Recalculate the coordinates where the box and lines shall be drawn.
         // This is done like this to prevent rounding issues and keep the pixel
         // values consistent.
@@ -597,7 +519,7 @@ public abstract class AbstractAxes {
         if (grid) {
             xaxis.updateTickCoordinates();
             yaxis.updateTickCoordinates();
-            g.setColor(gridColor);
+            g.setColor(theme.getGridColor());
             ((Graphics2D) g).setStroke(new BasicStroke(1F));
             for (int tickX : xaxis.tickCoordinates) {
                 if (tickX <= boxCoordinates[0] || tickX >= boxCoordinates[2]) {
@@ -891,59 +813,49 @@ public abstract class AbstractAxes {
         position[3] = height;
     }
 
-    /**
-     * Applies the dark theme to this axes by setting a black box background
-     * and light gray axis rulers. The cursors of this axes are drawn in white
-     * and the texts in the light gray of the axis rulers, which also applies
-     * to cursors and texts that are added later. Lines and the surrounding
-     * figure keep their colors. The change becomes visible with the next
-     * rendering of the figure.
-     *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
-     */
-    public void setThemeDark() {
-        box.setColor(THEME_DARK_BOX_BACKGROUND_COLOR);
-        box.setLineColor(THEME_DARK_BOX_LINE_COLOR);
-        xaxis.setColor(THEME_DARK_AXIS_RULER_COLOR);
-        yaxis.setColor(THEME_DARK_AXIS_RULER_COLOR);
-        gridColor = THEME_DARK_GRID_COLOR;
-        themeDark = true;
-        for (Cursor c : cursors) {
-            c.setThemeDark();
-        }
-        if (pointCursor != null) {
-            pointCursor.setThemeDark();
-        }
-        for (Text t : texts) {
-            t.setThemeDark();
-        }
+    public Theme getTheme() {
+        return theme;
     }
 
     /**
-     * Applies the light theme to this axes, which restores the default colors
-     * of the box, the axis rulers, the cursors and the texts. This is used to
-     * revert a previously applied dark theme.
+     * Applies a theme to this axes and to all lines, cursors and texts in it,
+     * which includes those that are added later. Lines with a color that was
+     * set with setLineColor keep it. The background of the surrounding figure
+     * and the legend are not affected, for which the theme has to be applied to
+     * the figure. The change becomes visible with the next rendering.
      *
-     * <p>
-     * LLM code generated with Claude Opus 5.5
+     * @param theme theme to apply
      */
-    public void setThemeLight() {
-        box.setColor(THEME_LIGHT_BOX_BACKGROUND_COLOR);
-        box.setLineColor(THEME_LIGHT_BOX_LINE_COLOR);
-        xaxis.setColor(THEME_LIGHT_AXIS_RULER_COLOR);
-        yaxis.setColor(THEME_LIGHT_AXIS_RULER_COLOR);
-        gridColor = THEME_LIGHT_GRID_COLOR;
-        themeDark = false;
+    public void setTheme(Theme theme) {
+        this.theme = theme;
+        box.setColor(theme.getBoxBackgroundColor());
+        box.setLineColor(theme.getBoxLineColor());
+        xaxis.setColor(theme.getRulerColor());
+        yaxis.setColor(theme.getRulerColor());
+        for (Line l : lines) {
+            l.setTheme(theme);
+        }
         for (Cursor c : cursors) {
-            c.setThemeLight();
+            c.setTheme(theme);
         }
         if (pointCursor != null) {
-            pointCursor.setThemeLight();
+            pointCursor.setTheme(theme);
         }
         for (Text t : texts) {
-            t.setThemeLight();
+            t.setTheme(theme);
         }
+        themeModified = true;
+    }
+
+    /**
+     * Returns the font for all texts of a figure. The figures set it explicitly
+     * on every graphics object, because the graphics of an image start with
+     * another font than the graphics of the EDT, which use the font of the look
+     * and feel, so that the texts would change their size depending on where
+     * they were painted.
+     */
+    static Font getFigureFont() {
+        return new Font(Font.DIALOG, Font.PLAIN, fontSize);
     }
 
     /**
